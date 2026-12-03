@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@calendarjs/ce": "^1.1.0",
+    "dayjs": "^1.11.23"
+  }
+}
