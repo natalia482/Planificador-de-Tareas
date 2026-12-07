@@ -1,6 +1,15 @@
 {
-  "dependencies": {
-    "@calendarjs/ce": "^1.1.0",
-    "dayjs": "^1.11.23"
-  }
+    "name": "planificador-de-tareas",
+    "version": "1.0.0",
+    "description": "Aplicación web para la organización personal y gestión de tareas.",
+    "private": true,
+    "keywords": [
+        "html",
+        "css",
+        "javascript",
+        "bootstrap",
+        "productividad",
+        "planificador"
+    ],
+    "author": "Natalia Villalobos"
 }

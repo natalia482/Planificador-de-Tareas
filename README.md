@@ -1,26 +1,150 @@
-# Planificador-de-Tareas
+<div align="center">
 
-**Planificador de Tareas** es una aplicación web interactiva diseñada para facilitar la organización personal y la gestión de proyectos diarios. Permite registrar, clasificar y estructurar tareas utilizando la **Matriz de Eisenhower** para priorizar de forma visual y clara las actividades según su nivel de urgencia e importancia.
+# Planificador de Tareas
 
-### 🚀 Características Principales
+### Organiza tus ideas, alcanza tus metas.
 
-- **Gestión Visual de Tareas:** Representación clara de tareas mediante tarjetas (`Cards`) dinámicas que incluyen nombre del proyecto, título de la tarea, descripción, fecha de entrega y estado.
-- **Diseño Responsive:** Interfaz adaptable a dispositivos móviles y escritorio desarrollada con **Bootstrap 5** y un sistema de navegación por pestañas y paneles laterales deslizables (`Offcanvas`).
-- **Paleta de Colores Personalizada:** Estilo visual accesible en tonos pastel para reducir la fatiga visual y ofrecer una experiencia de usuario agradable.
-- **Validación y Alertas:** Manejo dinámico de errores y confirmaciones mediante alertas nativas de Bootstrap integradas con JavaScript.
+Aplicación web para la organización personal,
+gestión de actividades y seguimiento de proyectos.
 
-### 🛠️ Tecnologías Utilizadas
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
+![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+![Bootstrap](https://img.shields.io/badge/Bootstrap-7952B3?style=for-the-badge&logo=bootstrap&logoColor=white)
 
-- **HTML5:** Estructuración semántica de la interfaz.
-- **CSS3 & Bootstrap 5:** Maquetación responsiva, componentes visuales y diseño personalizado mediante variables CSS.
-- **JavaScript (ES6+):** Manipulación del DOM, manejo de eventos y gestión del estado de la aplicación mediante arreglos y objetos. <br>
+[![Demo](https://img.shields.io/badge/Ver_Demostración-789881?style=for-the-badge&logo=github&logoColor=white)](https://natalia482.github.io/Planificador-de-Tareas/)
 
-Link Deploy: https://natalia482.github.io/Planificador-de-Tareas/ <br>
+[![Figma](https://img.shields.io/badge/Diseño_en_Figma-DAB6C4?style=for-the-badge&logo=figma&logoColor=black)](https://www.figma.com/design/bF6rfJM7mpKZnVvtmNaJEw/Planificador-de-tareas)
 
-Link del repositorio: https://github.com/natalia482/Planificador-de-Tareas.git <br>
+</div>
 
-Link del Tablero de Trello: https://trello.com/invite/b/6ae2524dde71939cfbb748d4/ATTI0b8cc681f40ae07347b91fdc069f162cA19A9E9B/planificador-de-tareas <br>
+---
 
-Link de Figma: https://www.figma.com/design/bF6rfJM7mpKZnVvtmNaJEw/Planificador-de-tareas?node-id=0-1&t=LYpKIkPtKni90jKS-1
+## Descripción
 
+Planificador de Tareas es una aplicación web desarrollada
+para facilitar la organización personal, gestionar actividades
+y establecer prioridades mediante la Matriz de Eisenhower.
 
+La aplicación permite almacenar las tareas de manera local
+y consultar la información desde diferentes vistas.
+
+## Funcionalidades
+
+- Creación, edición y eliminación de tareas.
+- Cambio de estado entre pendiente y completada.
+- Almacenamiento local mediante LocalStorage.
+- Clasificación de tareas por prioridad.
+- Búsqueda y filtros de actividades.
+- Indicadores de productividad.
+- Matriz de Eisenhower.
+- Organización de actividades diarias.
+- Calendario mensual interactivo.
+- Agrupación de actividades por proyecto.
+- Seguimiento del progreso de los proyectos.
+- Recordatorios de próximas fechas de entrega.
+- Identificación de tareas vencidas.
+- Diseño responsive.
+
+## Secciones
+
+| Sección | Descripción |
+|---|---|
+| Inicio | Panel general de tareas y productividad. |
+| Mi Día | Organización de las actividades diarias. |
+| Calendario | Visualización mensual de fechas de entrega. |
+| Proyectos | Agrupación y progreso de actividades. |
+| Recordatorios | Seguimiento de vencimientos. |
+
+## Tecnologías
+
+| Tecnología | Uso |
+|---|---|
+| HTML5 | Estructura de la aplicación. |
+| CSS3 | Diseño y personalización visual. |
+| Bootstrap 5.3.3 | Componentes y diseño responsive. |
+| Bootstrap Icons | Iconografía. |
+| JavaScript | Lógica y manipulación del DOM. |
+| LocalStorage | Persistencia local de datos. |
+| Figma | Diseño y prototipado. |
+| Git y GitHub | Control de versiones. |
+| Trello | Gestión del desarrollo. |
+
+## Estructura del proyecto
+
+```text
+Planificador-de-Tareas/
+├── css/
+│   ├── styles.css
+│   └── calendar.css
+├── html/
+│   ├── midia.html
+│   ├── calendario.html
+│   ├── proyectos.html
+│   └── recordatorio.html
+├── js/
+│   ├── taskManager.js
+│   ├── nav.js
+│   ├── app.js
+│   └── calendar.js
+├── index.html
+├── .gitignore
+├── package.json
+└── README.md
+```
+
+## Arquitectura
+
+El proyecto utiliza una estructura basada en responsabilidades:
+
+- TaskManager: gestión, validación y persistencia de tareas.
+- nav.js: componentes reutilizables de navegación.
+- app.js: eventos, formularios y renderizado de las vistas.
+- calendar.js: generación y navegación del calendario.
+
+## Instalación
+
+Clonar el repositorio:
+
+```bash
+git clone https://github.com/natalia482/Planificador-de-Tareas.git
+```
+
+Ingresar a la carpeta del proyecto:
+
+```bash
+cd Planificador-de-Tareas
+```
+
+Abrir el proyecto en Visual Studio Code y ejecutar
+el archivo index.html mediante Live Server.
+
+Se requiere conexión a internet para cargar Bootstrap,
+Bootstrap Icons y Google Fonts desde sus CDN.
+
+## Persistencia de datos
+
+Las tareas se almacenan mediante LocalStorage.
+
+La información permanece disponible después de recargar
+la página, siempre que se utilice el mismo navegador y origen.
+
+Actualmente no existe sincronización entre dispositivos
+ni almacenamiento en una base de datos externa.
+
+## Futuras mejoras
+
+- Gestión independiente de proyectos.
+- Subtareas y listas de verificación.
+- Tareas recurrentes.
+- Notificaciones del navegador.
+- Exportación e importación de datos.
+- Pruebas automatizadas.
+- Autenticación de usuarios.
+- Integración con una API REST.
+
+## Autora
+
+Natalia Villalobos
+
+[GitHub](https://github.com/natalia482)
