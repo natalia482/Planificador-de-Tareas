@@ -4,76 +4,94 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Planificador de Tareas</title>
-
-    <!-- Bootstrap CSS (5.3.3) -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Bootstrap Icons -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <meta name="theme-color" content="#FBF9F6">
+    <title>Planificador de Tareas | Calendario</title>
     <link
-        href="https://fonts.googleapis.com/css2?family=Electrolize&family=Fascinate&family=Inter:wght@400;500;600&display=swap"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
         rel="stylesheet">
-
-    <!-- CSS Personalizado -->
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+        rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Electrolize&family=Fascinate&family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/calendar.css">
+
+    <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script defer src="../js/nav.js"></script>
+    <script defer src="../js/taskManager.js"></script>
+    <script defer src="../js/calendar.js"></script>
+    <script defer src="../js/app.js"></script>
 </head>
 
-<body>
-    <!-- Encabezado -->
+<body data-page="calendario">
+
     <header class="app-header" id="header-nav"></header>
 
-    <!-- Estructura de escritorio -->
     <div class="container-fluid app-layout px-3 px-lg-4">
         <div class="row g-4">
 
-            <!-- Sidebar de escritorio -->
-            <aside class="col-lg-3 col-xl-2 d-none d-lg-block" id="nav-container">
+            <aside
+                class="col-lg-3 col-xl-2 d-none d-lg-block"
+                id="nav-container"
+            ></aside>
 
-            </aside>
-
-            <!-- Contenido principal -->
             <main class="col-12 col-lg-9 col-xl-10">
 
-                <!-- Bienvenida -->
                 <section class="welcome-section">
+
                     <div>
                         <span class="section-eyebrow">
-                            <i class="bi bi-stars"></i>
-                            TU ESPACIO DE ORGANIZACIÓN
+                            <i class="bi bi-calendar3"></i>
+                            PLANIFICA TU TIEMPO
                         </span>
 
                         <h2 class="subtitulo-seccion">
-                            Mis Tareas
+                            Calendario
                         </h2>
 
                         <p class="section-description">
-                            Mantén tus actividades organizadas
-                            y avanza a tu propio ritmo.
+                            Consulta tus actividades y fechas de entrega.
                         </p>
                     </div>
 
-                    <button class="btn btn-principal" type="button" data-bs-toggle="offcanvas"
-                        data-bs-target="#offcanvasNuevaTarea" aria-controls="offcanvasNuevaTarea">
+                    <button
+                        class="btn btn-principal"
+                        type="button"
+                        data-new-task
+                        data-bs-toggle="offcanvas"
+                        data-bs-target="#offcanvasNuevaTarea"
+                        aria-controls="offcanvasNuevaTarea"
+                    >
                         <i class="bi bi-plus-lg"></i>
-                        <span>Nueva Tarea</span>
+                        Nueva tarea
                     </button>
+
                 </section>
+
+                <div id="contenedor-alertas" aria-live="polite"></div>
+
+                <section class="tasks-section">
+
+                    <div class="row g-3" id="contenedor-tareas">
+                        <!-- Calendario generado desde JavaScript -->
+                    </div>
+
+                </section>
+
             </main>
         </div>
     </div>
 
+    <div id="mobile-navigation"></div>
 
-    <!-- Bootstrap JS Bundle -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <div
+        class="offcanvas offcanvas-bottom task-offcanvas"
+        tabindex="-1"
+        id="offcanvasNuevaTarea"
+        aria-labelledby="offcanvasNuevaTareaLabel"
+    ></div>
 
-    <!--JS -->
-    <script src="../js/nav.js"></script>
-    <script src="../js/taskManager.js"></script>
-    <script src="../js/app.js"></script>
 </body>
-
 </html>

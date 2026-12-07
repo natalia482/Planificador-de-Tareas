@@ -4,85 +4,166 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Planificador de Tareas</title>
-
-    <!-- Bootstrap CSS (5.3.3) -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Bootstrap Icons -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <meta name="theme-color" content="#FBF9F6">
+    <title>Planificador de Tareas | Mi día</title>
     <link
-        href="https://fonts.googleapis.com/css2?family=Electrolize&family=Fascinate&family=Inter:wght@400;500;600&display=swap"
-        rel="stylesheet">
-
-    <!-- CSS Personalizado -->
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+    >
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+        rel="stylesheet"
+    >
+    <link
+        href="https://fonts.googleapis.com/css2?family=Electrolize&family=Fascinate&family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+    >
     <link rel="stylesheet" href="../css/styles.css">
+
+    <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script defer src="../js/nav.js"></script>
+    <script defer src="../js/taskManager.js"></script>
+    <script defer src="../js/app.js"></script>
 </head>
 
-<body>
-    <!-- Encabezado -->
+<body data-page="midia">
+
     <header class="app-header" id="header-nav"></header>
-    <!-- Estructura de escritorio -->
+
     <div class="container-fluid app-layout px-3 px-lg-4">
         <div class="row g-4">
 
-            <!-- Sidebar de escritorio -->
-            <aside class="col-lg-3 col-xl-2 d-none d-lg-block" id="nav-container"></aside>
+            <aside
+                class="col-lg-3 col-xl-2 d-none d-lg-block"
+                id="nav-container"
+            ></aside>
 
-            <!-- Contenido principal -->
             <main class="col-12 col-lg-9 col-xl-10">
 
-                <!-- Bienvenida -->
                 <section class="welcome-section">
+
                     <div>
                         <span class="section-eyebrow">
-                            <i class="bi bi-stars"></i>
-                            TU ESPACIO DE ORGANIZACIÓN
+                            <i class="bi bi-brightness-high"></i>
+                            ORGANIZA TU JORNADA
                         </span>
 
                         <h2 class="subtitulo-seccion">
-                            Mi Día
+                            Mi día
                         </h2>
 
                         <p class="section-description">
-                            Tus tareas del día de hoy <p class="fecha_hoy" id="fechahoy"></p>
+                            Concéntrate en las actividades de hoy.
                         </p>
+
+                        <p class="fecha_hoy" id="fechahoy"></p>
                     </div>
 
-                    <button class="btn btn-principal" type="button" data-bs-toggle="offcanvas"
-                        data-bs-target="#offcanvasNuevaTarea" aria-controls="offcanvasNuevaTarea">
+                    <button
+                        class="btn btn-principal"
+                        type="button"
+                        data-new-task
+                        data-bs-toggle="offcanvas"
+                        data-bs-target="#offcanvasNuevaTarea"
+                        aria-controls="offcanvasNuevaTarea"
+                    >
                         <i class="bi bi-plus-lg"></i>
-                        <span>Nueva Tarea</span>
+                        Nueva tarea
                     </button>
+
                 </section>
+
+                <div id="contenedor-alertas" aria-live="polite"></div>
+
+                <!-- Resumen del día -->
+                <section class="row g-3 mb-4" aria-label="Resumen de hoy">
+
+                    <div class="col-12 col-sm-4">
+                        <article class="stat-card stat-total">
+                            <i class="bi bi-calendar-day"></i>
+                            <span>Tareas de hoy</span>
+                            <strong id="totalTareas">0</strong>
+                        </article>
+                    </div>
+
+                    <div class="col-6 col-sm-4">
+                        <article class="stat-card stat-pendientes">
+                            <i class="bi bi-hourglass-split"></i>
+                            <span>Pendientes</span>
+                            <strong id="tareasPendientes">0</strong>
+                        </article>
+                    </div>
+
+                    <div class="col-6 col-sm-4">
+                        <article class="stat-card stat-completadas">
+                            <i class="bi bi-check-circle"></i>
+                            <span>Completadas</span>
+                            <strong id="tareasCompletadas">0</strong>
+                        </article>
+                    </div>
+
+                </section>
+
+                <!-- Progreso diario -->
+                <section class="progress-section mb-4">
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <h3 class="tasks-heading">
+                            Progreso de hoy
+                        </h3>
+
+                        <strong id="porcentajeProgreso">0%</strong>
+                    </div>
+
+                    <div
+                        class="progress"
+                        role="progressbar"
+                        aria-label="Progreso diario"
+                        aria-valuenow="0"
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                    >
+                        <div
+                            class="progress-bar progress-personalizado"
+                            id="barraProgreso"
+                            style="width: 0%"
+                        ></div>
+                    </div>
+
+                </section>
+
+                <section class="tasks-section">
+
+                    <div class="tasks-toolbar">
+                        <div>
+                            <h3 class="tasks-heading">
+                                <i class="bi bi-list-check"></i>
+                                Actividades del día
+                            </h3>
+
+                            <p class="tasks-helper">
+                                Consulta tus pendientes, vencimientos
+                                y actividades completadas.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="row g-3" id="contenedor-tareas"></div>
+
+                </section>
+
             </main>
         </div>
     </div>
 
+    <div id="mobile-navigation"></div>
 
-    <!-- Bootstrap JS Bundle -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <div
+        class="offcanvas offcanvas-bottom task-offcanvas"
+        tabindex="-1"
+        id="offcanvasNuevaTarea"
+        aria-labelledby="offcanvasNuevaTareaLabel"
+    ></div>
 
-    <!--JS -->
-    <script>
-        const fecha_hoy = document.getElementById("fechahoy");
-
-        if (fecha_hoy) {
-            const newday = new Date();
-            fecha_hoy.textContent = newday.toLocaleDateString("es-CO", {
-                weekday: "long",
-                day: "numeric",
-                month: "long",
-                year: "numeric"
-            })
-        }
-    </script>
-    <script src="../js/nav.js"></script>
-    <script src="../js/taskManager.js"></script>
-    <script src="../js/app.js"></script>
 </body>
-
 </html>

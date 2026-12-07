@@ -1,198 +1,850 @@
-// SPRINT 2
-const taskManager = new TaskManager();
-taskManager.load(); // Carga las tareas guardadas antes de pintarlas
+(() => {
+    "use strict";
 
-// Captura de elementos del DOM
-const formulario = document.getElementById("form-Planificador");
-const contenedorAlertas = document.getElementById("contenedor-alertas");
-const contenedorTareas = document.getElementById("contenedor-tareas");
+    const taskManager = new TaskManager();
 
-// Elementos del Switch en el Modal/Offcanvas
-const switchTareaModal = document.getElementById("switchCheckChecked");
-const labelSwitchModal = document.querySelector("label[for='switchCheckChecked']");
+    const pagina = document.body.dataset.page || "inicio";
 
-if (switchTareaModal && labelSwitchModal) {
-    switchTareaModal.addEventListener("change", () => {
-        if (switchTareaModal.checked) {
-            labelSwitchModal.textContent = "Tarea Finalizada";
-            labelSwitchModal.classList.add("text-success", "fw-bold");
-        } else {
-            labelSwitchModal.textContent = "¿Tarea Finalizada?";
-            labelSwitchModal.classList.remove("text-success", "fw-bold");
-        }
-    });
-}
+    const formulario = document.getElementById("form-Planificador");
+    const contenedorTareas = document.getElementById("contenedor-tareas");
+    const contenedorAlertas = document.getElementById("contenedor-alertas");
+    const buscador = document.getElementById("buscarTarea");
+    const filtro = document.getElementById("filtroTareas");
 
-// Mostrar Alertas dinámicas con Bootstrap
-function mostrarAlertas(mensaje, tipo) {
-    const alert = document.createElement("div");
-    alert.innerHTML = `
-    <div class="alert alert-${tipo} alert-dismissible fade show shadow-sm" role="alert">
-      <div>${mensaje}</div>
-      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>`;
-    contenedorAlertas.append(alert);
-    setTimeout(() => {
-        const alertaActual = bootstrap.Alert.getOrCreateInstance(alert.querySelector(".alert"));
-        if (alertaActual) {
-            alertaActual.close();
-        }
-    }, 3500);
-}
+    const calendarState = {
+        month: new Date(
+            new Date().getFullYear(),
+            new Date().getMonth(),
+            1
+        ),
+        selected: obtenerFechaLocal()
+    };
 
-// Capturar tarea desde el formulario y registrar en TaskManager
-function capturarTarea(evento) {
-    evento.preventDefault();
+    // UTILIDADES
 
-    const inputProyecto = document.getElementById("inputProyecto");
-    const inputTarea = document.getElementById("inputTarea");
-    const textareaDescripcion = document.getElementById("textareaDescripcion");
-    const selectPrioridad = document.getElementById("selectPrioridad");
-    const inputFecha = document.getElementById("inputFecha");
+    //CALENDARIOS
+    function obtenerFechaLocal(fecha = new Date()) {
+        const year = fecha.getFullYear();
+        const month = String(fecha.getMonth() + 1).padStart(2, "0");
+        const day = String(fecha.getDate()).padStart(2, "0");
 
-    // Validación de campos vacíos
-    if (
-        inputProyecto.value.trim() === "" ||
-        inputTarea.value.trim() === "" ||
-        textareaDescripcion.value.trim() === "" ||
-        selectPrioridad.value.trim() === "" ||
-        inputFecha.value.trim() === ""
-    ) {
-        mostrarAlertas("Por favor completa todos los campos.", "danger");
-        return;
+        return `${year}-${month}-${day}`;
     }
 
-    // Prioridad visual
-    let prioridadTexto = "Pendiente";
-    if (selectPrioridad.value === "1") {
-        prioridadTexto = "Urgente";
-    } else if (selectPrioridad.value === "2") {
-        prioridadTexto = "Importante";
-    } else if (selectPrioridad.value === "3") {
-        prioridadTexto = "Delegar";
-    } else if (selectPrioridad.value === "4") {
-        prioridadTexto = "Secundario";
+    function formatearFecha(fecha) {
+        return new Date(`${fecha}T12:00:00`)
+            .toLocaleDateString("es-CO", {
+                day: "numeric",
+                month: "short",
+                year: "numeric"
+            });
     }
 
-    // Registrar en TaskManager (estado inicial por defecto será 'PORHACER')
-    taskManager.addTask(
-        inputProyecto.value.trim(),
-        inputTarea.value.trim(),
-        textareaDescripcion.value.trim(),
-        prioridadTexto,
-        inputFecha.value
-    );
-    taskManager.save();
+    function crearElemento(tag, clase = "", texto = "") {
+        const elemento = document.createElement(tag);
 
-    console.log(taskManager.tasks);
-    formulario.reset();
+        elemento.className = clase;
+        elemento.textContent = texto;
 
-    if (switchTareaModal && labelSwitchModal) {
-        switchTareaModal.checked = false;
-        labelSwitchModal.textContent = "¿Tarea Finalizada?";
-        labelSwitchModal.classList.remove("text-success", "fw-bold");
+        return elemento;
     }
 
-    mostrarTareas();
+    function ordenarTareas(tareas) {
+        const prioridades = {
+            Urgente: 1,
+            Importante: 2,
+            Delegar: 3,
+            Secundario: 4
+        };
 
-    // Cierre automático del Offcanvas
-    const elementoOffcanvas = document.getElementById("offcanvasNuevaTarea");
-    if (elementoOffcanvas) {
-        const instanciaOffcanvas = bootstrap.Offcanvas.getInstance(elementoOffcanvas);
-        if (instanciaOffcanvas) {
-            instanciaOffcanvas.hide();
+        return [...tareas].sort((a, b) => {
+            // Primero mostrar las tareas pendientes
+            const estadoA = Number(a.status === "Completada");
+            const estadoB = Number(b.status === "Completada");
+
+            if (estadoA !== estadoB) {
+                return estadoA - estadoB;
+            }
+
+            // Después ordenar por fecha
+            const diferenciaFecha = a.entrega.localeCompare(b.entrega);
+
+            if (diferenciaFecha !== 0) {
+                return diferenciaFecha;
+            }
+
+            return prioridades[a.priority] - prioridades[b.priority];
+        });
+    }
+
+    function estaVencida(tarea) {
+        return tarea.status !== "Completada" &&
+            tarea.entrega < obtenerFechaLocal();
+    }
+
+    // ALERTAS
+
+    function mostrarAlerta(mensaje, tipo = "success", destino = contenedorAlertas) {
+        if (!destino) return;
+
+        destino.replaceChildren();
+
+        const alerta = crearElemento(
+            "div",
+            `alert alert-${tipo} alert-dismissible fade show`
+        );
+
+        alerta.setAttribute("role", "alert");
+
+        const texto = crearElemento("span", "", mensaje);
+
+        const boton = crearElemento("button", "btn-close");
+        boton.type = "button";
+        boton.setAttribute("data-bs-dismiss", "alert");
+        boton.setAttribute("aria-label", "Cerrar alerta");
+
+        alerta.append(texto, boton);
+        destino.appendChild(alerta);
+    }
+
+    // FORMULARIO
+    function limpiarFormulario() {
+        formulario.reset();
+
+        document.getElementById("taskId").value = "";
+
+        document.getElementById("offcanvasNuevaTareaLabel")
+            .textContent = "Nueva tarea";
+
+        document.getElementById("alertas-formulario")
+            .replaceChildren();
+
+        document.getElementById("btnGuardarTarea")
+            .textContent = "Guardar tarea";
+
+        document.getElementById("inputFecha").value =
+            obtenerFechaLocal();
+    }
+
+    function capturarTarea(evento) {
+        evento.preventDefault();
+
+        const id = document.getElementById("taskId").value;
+
+        const datos = {
+            nameProjects: document.getElementById("inputProyecto")
+                .value.trim(),
+
+            nameTask: document.getElementById("inputTarea")
+                .value.trim(),
+
+            description: document.getElementById("textareaDescripcion")
+                .value.trim(),
+
+            priority: document.getElementById("selectPrioridad").value,
+
+            entrega: document.getElementById("inputFecha").value
+        };
+
+        try {
+            if (id) {
+                taskManager.updateTask(Number(id), datos);
+            } else {
+                taskManager.addTask(
+                    datos.nameProjects,
+                    datos.nameTask,
+                    datos.description,
+                    datos.priority,
+                    datos.entrega
+                );
+            }
+        } catch (error) {
+            mostrarAlerta(
+                error.message,
+                "danger",
+                document.getElementById("alertas-formulario")
+            );
+
+            return;
         }
+
+        const offcanvas = bootstrap.Offcanvas.getOrCreateInstance(
+            document.getElementById("offcanvasNuevaTarea")
+        );
+
+        offcanvas.hide();
+
+        limpiarFormulario();
+        renderizarPagina();
+
+        mostrarAlerta(
+            id
+                ? "Tarea actualizada correctamente."
+                : "Tarea agregada correctamente."
+        );
     }
 
-    mostrarAlertas("Tarea agregada exitosamente", "success");
-}
+    function editarTarea(id) {
+        const tarea = taskManager.findTask(id);
 
-if (formulario) {
-    formulario.addEventListener("submit", capturarTarea);
-}
+        if (!tarea) return;
 
-// Delegación de eventos para eliminar tarea desde el botón .delete-button
-if (contenedorTareas) {
-    contenedorTareas.addEventListener("click", (event) => {
-        const botonEliminar = event.target.closest(".delete-button");
-        if (botonEliminar) {
-            const tarjeta = botonEliminar.closest("[data-task-id]");
-            const taskId = Number(tarjeta.dataset.taskId);
-            taskManager.deleteTask(taskId);
-            taskManager.save();
-            mostrarTareas();
-        }
-    });
-}
+        limpiarFormulario();
 
-// Dibujar las tareas en el HTML
-function mostrarTareas() {
-    contenedorTareas.innerHTML = "";
+        document.getElementById("taskId").value = tarea.id;
+        document.getElementById("inputProyecto").value = tarea.nameProjects;
+        document.getElementById("inputTarea").value = tarea.nameTask;
 
-    if (taskManager.tasks.length === 0) {
-        contenedorTareas.innerHTML = `
-        <div class="col-12 text-center py-5 text-muted">
-            <i class="bi bi-journal-text fs-1"></i>
-            <p class="mt-2">No tienes tareas registradas. Usa el botón "Nueva Tarea" para comenzar.</p>
-        </div>
+        document.getElementById("textareaDescripcion").value =
+            tarea.description;
+
+        document.getElementById("selectPrioridad").value = tarea.priority;
+        document.getElementById("inputFecha").value = tarea.entrega;
+
+        document.getElementById("offcanvasNuevaTareaLabel")
+            .textContent = "Editar tarea";
+
+        document.getElementById("btnGuardarTarea")
+            .textContent = "Actualizar tarea";
+
+        bootstrap.Offcanvas.getOrCreateInstance(
+            document.getElementById("offcanvasNuevaTarea")
+        ).show();
+    }
+
+    function eliminarTarea(id) {
+        const tarea = taskManager.findTask(id);
+
+        if (!tarea) return;
+
+        const confirmar = window.confirm(
+            `¿Deseas eliminar la tarea "${tarea.nameTask}"?`
+        );
+
+        if (!confirmar) return;
+
+        taskManager.deleteTask(id);
+
+        renderizarPagina();
+
+        mostrarAlerta("Tarea eliminada correctamente.");
+    }
+
+    function cambiarEstadoTarea(id) {
+        const tarea = taskManager.toggleTask(id);
+
+        renderizarPagina();
+
+        mostrarAlerta(
+            tarea.status === "Completada"
+                ? "Tarea completada."
+                : "Tarea marcada como pendiente."
+        );
+    }
+
+    // TARJETAS DE TAREAS
+
+    function crearTarjeta(tarea) {
+        const completada = tarea.status === "Completada";
+
+        const colores = {
+            Urgente: "badge-durazno",
+            Importante: "badge-crema",
+            Delegar: "badge-menta",
+            Secundario: "badge-lavanda"
+        };
+
+        const columna = document.createElement("div");
+
+        columna.className = "col-12 col-md-6 col-xl-4";
+        columna.dataset.taskId = tarea.id;
+
+        // HTML estático: los datos del usuario se agregan después
+        columna.innerHTML = `
+            <article class="card h-100 shadow-sm tarjeta-tarea">
+                <div class="card-body d-flex flex-column">
+
+                    <div class="d-flex justify-content-between gap-2">
+                        <h5 class="card-title fw-bold task-title"></h5>
+
+                        <span class="badge task-priority align-self-start">
+                        </span>
+                    </div>
+
+                    <p class="text-secondary small mb-1">
+                        <i class="bi bi-folder me-1"></i>
+                        <span class="task-project"></span>
+                    </p>
+
+                    <p class="card-text task-description"></p>
+
+                    <div class="task-date small">
+                        <i class="bi bi-calendar3 me-1"></i>
+                        <span class="task-date-value"></span>
+                    </div>
+
+                    <span class="task-overdue text-danger small"></span>
+
+                    <div class="task-card-footer border-top pt-3 mt-auto">
+
+                        <label class="form-check form-switch mb-0">
+                            <input
+                                class="form-check-input"
+                                type="checkbox"
+                                role="switch"
+                                data-action="toggle"
+                            >
+                            <span class="form-check-label task-status"></span>
+                        </label>
+
+                        <div class="d-flex gap-1">
+
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-outline-secondary"
+                                data-action="edit"
+                                aria-label="Editar tarea"
+                                title="Editar tarea"
+                            >
+                                <i class="bi bi-pencil"></i>
+                            </button>
+
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-outline-danger"
+                                data-action="delete"
+                                aria-label="Eliminar tarea"
+                                title="Eliminar tarea"
+                            >
+                                <i class="bi bi-trash"></i>
+                            </button>
+
+                        </div>
+
+                    </div>
+                </div>
+            </article>
         `;
-        return;
-    }
 
-    taskManager.tasks.forEach((tarea) => {
-        let claseBadge = "badge-menta";
-        if (tarea.status === "Completada") {
-            claseBadge = "badge-lavanda";
-        } else if (tarea.priority === "Urgente") {
-            claseBadge = "badge-durazno";
-        } else if (tarea.priority === "Importante") {
-            claseBadge = "badge-crema";
+        const titulo = columna.querySelector(".task-title");
+        titulo.textContent = tarea.nameTask;
+
+        if (completada) {
+            titulo.classList.add(
+                "text-decoration-line-through",
+                "text-muted"
+            );
         }
 
-        const col = document.createElement("div");
-        col.className = "col-12 col-md-6 col-lg-4";
-        col.dataset.taskId = tarea.id;
+        const prioridad = columna.querySelector(".task-priority");
 
-        col.innerHTML = `
-      <div class="card h-100 border-0 shadow-sm tarjeta-tarea">
-        <div class="card-body d-flex flex-column justify-content-between">
-          <div>
-            <div class="d-flex justify-content-between align-items-start mb-2">
-              <h5 class="card-title fw-bold m-0 ${tarea.status === 'Completada' ? 'text-decoration-line-through text-muted' : ''}">${tarea.nameTask}</h5>
-              <span class="badge ${claseBadge} px-2 py-1">${tarea.status === 'Completada' ? 'Completada' : tarea.priority}</span>
-            </div>
-            <h6 class="text-secondary small mb-2"><i class="bi bi-archive me-1"></i>${tarea.nameProjects}</h6>
-            <p class="card-text text-muted small">${tarea.description}</p>
-          </div>
-          <div class="pt-3 border-top d-flex justify-content-between align-items-center text-muted small">
-            <span><i class="bi bi-calendar3 me-1"></i> ${tarea.entrega}</span>
-            
-            <div class="form-check form-switch">
-                <input class="form-check-input" type="checkbox" role="switch" id="switch-${tarea.id}" ${tarea.status === "Completada" ? "checked" : ""} onchange="cambiarEstadoTarea(${tarea.id})">
-                <label class="form-check-label small" for="switch-${tarea.id}">${tarea.status === "Completada" ? "Finalizada" : "Pendiente"}</label>
-            </div>
+        prioridad.textContent = completada
+            ? "Completada"
+            : tarea.priority;
 
-            <button class="btn btn-sm btn-outline-danger border-0 delete-button">
-              <i class="bi bi-trash"></i>
-            </button>
-          </div>
-        </div>
-      </div>
-    `;
+        prioridad.classList.add(
+            completada
+                ? "badge-menta"
+                : colores[tarea.priority] || "badge-lavanda"
+        );
 
-        contenedorTareas.appendChild(col);
-    });
-}
+        columna.querySelector(".task-project").textContent =
+            tarea.nameProjects;
 
-// Cambiar estado de completado desde la tarjeta
-function cambiarEstadoTarea(id) {
-    const tarea = taskManager.tasks.find((t) => t.id === id);
-    if (tarea) {
-        tarea.status = tarea.status === "Completada" ? "PORHACER" : "Completada";
-        taskManager.save();
-        mostrarTareas();
+        columna.querySelector(".task-description").textContent =
+            tarea.description;
+
+        columna.querySelector(".task-date-value").textContent =
+            formatearFecha(tarea.entrega);
+
+        columna.querySelector(".task-status").textContent =
+            completada ? "Finalizada" : "Pendiente";
+
+        columna.querySelector('[data-action="toggle"]').checked =
+            completada;
+
+        if (estaVencida(tarea)) {
+            columna.querySelector(".task-overdue").textContent =
+                "Tarea vencida";
+
+            columna.querySelector(".tarjeta-tarea")
+                .classList.add("tarea-vencida");
+        }
+
+        return columna;
     }
-}
 
-// Carga inicial al abrir la app
-mostrarTareas();
+    function mostrarTareas(tareas, contenedor = contenedorTareas) {
+        if (!contenedor) return;
+
+        contenedor.replaceChildren();
+
+        if (tareas.length === 0) {
+            const vacio = crearElemento(
+                "div",
+                "col-12 text-center py-4 text-muted"
+            );
+
+            const icono = crearElemento(
+                "i",
+                "bi bi-journal-check fs-1"
+            );
+
+            const mensaje = crearElemento(
+                "p",
+                "mt-2",
+                "No hay tareas para mostrar."
+            );
+
+            vacio.append(icono, mensaje);
+            contenedor.appendChild(vacio);
+
+            return;
+        }
+
+        ordenarTareas(tareas).forEach(tarea => {
+            contenedor.appendChild(crearTarjeta(tarea));
+        });
+    }
+
+    // ESTADÍSTICAS
+
+    function actualizarEstadisticas(tareas) {
+        const total = tareas.length;
+
+        const completadas = tareas.filter(
+            tarea => tarea.status === "Completada"
+        ).length;
+
+        const pendientes = total - completadas;
+
+        const vencidas = tareas.filter(estaVencida).length;
+
+        const progreso = total === 0
+            ? 0
+            : Math.round(completadas / total * 100);
+
+        const valores = {
+            totalTareas: total,
+            tareasPendientes: pendientes,
+            tareasCompletadas: completadas,
+            tareasVencidas: vencidas,
+            porcentajeProgreso: `${progreso}%`
+        };
+
+        Object.entries(valores).forEach(([id, valor]) => {
+            const elemento = document.getElementById(id);
+
+            if (elemento) {
+                elemento.textContent = valor;
+            }
+        });
+
+        const barra = document.getElementById("barraProgreso");
+
+        if (barra) {
+            barra.style.width = `${progreso}%`;
+            barra.parentElement.setAttribute("aria-valuenow", progreso);
+        }
+    }
+
+    // INICIO: BUSCADOR Y FILTROS
+    function obtenerTareasFiltradas(tareas) {
+        const texto = buscador?.value.trim().toLowerCase() || "";
+        const opcion = filtro?.value || "todas";
+
+        return tareas.filter(tarea => {
+            const coincide = [
+                tarea.nameTask,
+                tarea.nameProjects,
+                tarea.description
+            ].some(valor => valor.toLowerCase().includes(texto));
+
+            if (!coincide) return false;
+
+            switch (opcion) {
+                case "pendientes":
+                    return tarea.status !== "Completada";
+
+                case "completadas":
+                    return tarea.status === "Completada";
+
+                case "importantes":
+                    return ["Urgente", "Importante"]
+                        .includes(tarea.priority);
+
+                case "vencidas":
+                    return estaVencida(tarea);
+
+                case "matriz":
+                    return tarea.status !== "Completada";
+
+                default:
+                    return true;
+            }
+        });
+    }
+
+    // AGRUPACIONES DE TAREAS
+    function crearGrupo(titulo, tareas, contenedor) {
+        const seccion = crearElemento("section", "task-group col-12");
+
+        const encabezado = crearElemento("h3", "group-title", titulo);
+
+        const contador = crearElemento(
+            "span",
+            "badge badge-lavanda",
+            String(tareas.length)
+        );
+
+        encabezado.append(" ", contador);
+
+        const lista = crearElemento("div", "row g-3");
+
+        seccion.append(encabezado, lista);
+
+        contenedor.appendChild(seccion);
+
+        mostrarTareas(tareas, lista);
+
+        return seccion;
+    }
+
+    // MATRIZ DE EISENHOWER
+
+    function mostrarMatriz(tareas) {
+        contenedorTareas.replaceChildren();
+
+        const cuadrantes = [
+            {
+                prioridad: "Urgente",
+                titulo: "Hacer — Urgente e importante",
+                clase: "cuadrante-urgente"
+            },
+            {
+                prioridad: "Importante",
+                titulo: "Planificar — Importante, no urgente",
+                clase: "cuadrante-importante"
+            },
+            {
+                prioridad: "Delegar",
+                titulo: "Delegar — Urgente, no importante",
+                clase: "cuadrante-delegar"
+            },
+            {
+                prioridad: "Secundario",
+                titulo: "Eliminar — Ni urgente ni importante",
+                clase: "cuadrante-secundario"
+            }
+        ];
+
+        cuadrantes.forEach(cuadrante => {
+            const columna = crearElemento("div", "col-12 col-xl-6");
+
+            const panel = crearElemento(
+                "section",
+                `matrix-panel ${cuadrante.clase}`
+            );
+
+            const titulo = crearElemento(
+                "h3",
+                "group-title",
+                cuadrante.titulo
+            );
+
+            const lista = crearElemento("div", "row g-3");
+
+            const filtradas = tareas.filter(
+                tarea => tarea.priority === cuadrante.prioridad
+            );
+
+            panel.append(titulo, lista);
+            columna.appendChild(panel);
+
+            contenedorTareas.appendChild(columna);
+
+            mostrarTareas(filtradas, lista);
+        });
+    }
+
+    // MI DÍA
+
+    function mostrarMiDia(tareas) {
+        const hoy = obtenerFechaLocal();
+
+        const tareasHoy = tareas.filter(
+            tarea => tarea.entrega === hoy
+        );
+
+        const pendientesHoy = tareasHoy.filter(
+            tarea => tarea.status !== "Completada"
+        );
+
+        const completadasHoy = tareasHoy.filter(
+            tarea => tarea.status === "Completada"
+        );
+
+        const vencidas = tareas.filter(estaVencida);
+
+        const fecha = document.getElementById("fechahoy");
+
+        if (fecha) {
+            fecha.textContent = new Date().toLocaleDateString(
+                "es-CO",
+                {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric"
+                }
+            );
+        }
+
+        actualizarEstadisticas(tareasHoy);
+
+        contenedorTareas.replaceChildren();
+
+        crearGrupo("Pendientes de hoy", pendientesHoy, contenedorTareas);
+        crearGrupo("Tareas vencidas", vencidas, contenedorTareas);
+        crearGrupo("Completadas de hoy", completadasHoy, contenedorTareas);
+    }
+
+    // PROYECTOS
+
+    function mostrarProyectos(tareas) {
+        contenedorTareas.replaceChildren();
+
+        if (tareas.length === 0) {
+            mostrarTareas([]);
+            return;
+        }
+
+        const proyectos = new Map();
+
+        tareas.forEach(tarea => {
+            const nombre = tarea.nameProjects;
+
+            if (!proyectos.has(nombre)) {
+                proyectos.set(nombre, []);
+            }
+
+            proyectos.get(nombre).push(tarea);
+        });
+
+        proyectos.forEach((lista, nombre) => {
+            const completadas = lista.filter(
+                tarea => tarea.status === "Completada"
+            ).length;
+
+            const progreso = Math.round(
+                completadas / lista.length * 100
+            );
+
+            const grupo = crearGrupo(
+                nombre,
+                lista,
+                contenedorTareas
+            );
+
+            const resumen = crearElemento(
+                "p",
+                "small text-secondary",
+                `${completadas} de ${lista.length} tareas completadas · ${progreso}%`
+            );
+
+            const barra = crearElemento("div", "progress mb-3");
+
+            barra.setAttribute("role", "progressbar");
+            barra.setAttribute("aria-label", `Progreso de ${nombre}`);
+            barra.setAttribute("aria-valuemin", "0");
+            barra.setAttribute("aria-valuemax", "100");
+            barra.setAttribute("aria-valuenow", progreso);
+
+            const relleno = crearElemento(
+                "div",
+                "progress-bar progress-personalizado"
+            );
+
+            relleno.style.width = `${progreso}%`;
+
+            barra.appendChild(relleno);
+
+            grupo.insertBefore(resumen, grupo.children[1]);
+            grupo.insertBefore(barra, grupo.children[2]);
+        });
+    }
+
+    // RECORDATORIOS
+
+    function mostrarRecordatorios(tareas) {
+        const hoy = obtenerFechaLocal();
+
+        const limite = new Date();
+        limite.setDate(limite.getDate() + 7);
+
+        const fechaLimite = obtenerFechaLocal(limite);
+
+        const pendientes = tareas.filter(
+            tarea => tarea.status !== "Completada"
+        );
+
+        const vencidas = pendientes.filter(estaVencida);
+
+        const hoyTareas = pendientes.filter(
+            tarea => tarea.entrega === hoy
+        );
+
+        const proximas = pendientes.filter(
+            tarea => tarea.entrega > hoy &&
+                tarea.entrega <= fechaLimite
+        );
+
+        contenedorTareas.replaceChildren();
+
+        crearGrupo("Tareas vencidas", vencidas, contenedorTareas);
+        crearGrupo("Entregas de hoy", hoyTareas, contenedorTareas);
+        crearGrupo("Próximos 7 días", proximas, contenedorTareas);
+    }
+
+    // RENDERIZAR SEGÚN LA PÁGINA
+
+    function renderizarPagina() {
+        if (!contenedorTareas) return;
+
+        const tareas = taskManager.getTasks();
+
+        switch (pagina) {
+            case "midia":
+                mostrarMiDia(tareas);
+                break;
+
+            case "proyectos":
+                mostrarProyectos(tareas);
+                break;
+
+            case "recordatorio":
+                mostrarRecordatorios(tareas);
+                break;
+
+            case "calendario":
+                if (typeof renderCalendario === "function") {
+                    renderCalendario(
+                        contenedorTareas,
+                        tareas,
+                        calendarState,
+                        crearTarjeta,
+                        obtenerFechaLocal
+                    );
+                } else {
+                    mostrarTareas(tareas);
+                }
+                break;
+
+            default:
+                actualizarEstadisticas(tareas);
+
+                const filtradas = obtenerTareasFiltradas(tareas);
+
+                if (filtro?.value === "matriz") {
+                    mostrarMatriz(filtradas);
+                } else {
+                    mostrarTareas(filtradas);
+                }
+        }
+    }
+
+    // EVENTOS
+
+    function registrarEventos() {
+        formulario.addEventListener("submit", capturarTarea);
+
+        document.querySelectorAll("[data-new-task]").forEach(boton => {
+            boton.addEventListener("click", limpiarFormulario);
+        });
+
+        buscador?.addEventListener("input", renderizarPagina);
+        filtro?.addEventListener("change", renderizarPagina);
+
+        contenedorTareas.addEventListener("click", evento => {
+            const boton = evento.target.closest("button[data-action]");
+
+            if (!boton) return;
+
+            const tarjeta = boton.closest("[data-task-id]");
+
+            if (!tarjeta) return;
+
+            const id = Number(tarjeta.dataset.taskId);
+
+            try {
+                if (boton.dataset.action === "edit") {
+                    editarTarea(id);
+                }
+
+                if (boton.dataset.action === "delete") {
+                    eliminarTarea(id);
+                }
+            } catch (error) {
+                mostrarAlerta(error.message, "danger");
+            }
+        });
+
+        contenedorTareas.addEventListener("change", evento => {
+            const input = evento.target.closest('[data-action="toggle"]');
+
+            if (!input) return;
+
+            const tarjeta = input.closest("[data-task-id]");
+
+            if (!tarjeta) return;
+
+            try {
+                cambiarEstadoTarea(Number(tarjeta.dataset.taskId));
+            } catch (error) {
+                renderizarPagina();
+
+                mostrarAlerta(error.message, "danger");
+            }
+        });
+    }
+
+    // INICIALIZAR APLICACIÓN
+
+    function inicializarAplicacion() {
+        if (!formulario || !contenedorTareas) {
+            console.error("Faltan componentes para inicializar la página.");
+            return;
+        }
+
+        try {
+            taskManager.load();
+        } catch (error) {
+            console.error(error);
+
+            mostrarAlerta(
+                "No se pudieron recuperar las tareas. Revisa LocalStorage antes de continuar.",
+                "danger"
+            );
+
+            // Evitar sobrescribir información que no pudo recuperarse
+            document.querySelectorAll("[data-new-task]").forEach(boton => {
+                boton.disabled = true;
+            });
+
+            document.getElementById("btnGuardarTarea").disabled = true;
+
+            formulario.addEventListener("submit", evento => {
+                evento.preventDefault();
+            });
+
+            return;
+        }
+
+        registrarEventos();
+        limpiarFormulario();
+        renderizarPagina();
+    }
+
+    inicializarAplicacion();
+
+})();

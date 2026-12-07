@@ -644,6 +644,257 @@ textarea.form-control {
     color: var(--texto-principal);
 }
 
+/* ========================================
+   ESTADÍSTICAS
+======================================== */
+
+.stat-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    min-height: 140px;
+    height: 100%;
+    padding: 1.25rem;
+    border-radius: 16px;
+    color: var(--texto-principal);
+    box-shadow: var(--sombra-suave);
+}
+
+.stat-card i {
+    font-size: 1.35rem;
+}
+
+.stat-card span {
+    font-size: 0.82rem;
+    font-weight: 500;
+}
+
+.stat-card strong {
+    font-family: var(--fuente-subtitulos);
+    font-size: 2rem;
+    line-height: 1.2;
+}
+
+.stat-total {
+    background: var(--cat-rutinas);
+}
+
+.stat-pendientes {
+    background: var(--cat-tareas);
+}
+
+.stat-completadas {
+    background: var(--cat-trabajo);
+}
+
+.stat-vencidas {
+    background: var(--cat-destacado);
+}
+
+/* ========================================
+   BARRAS DE PROGRESO
+======================================== */
+
+.progress-section {
+    background: var(--blanco);
+    padding: 1.25rem 1.5rem;
+    border: 1px solid var(--borde);
+    border-radius: 16px;
+    box-shadow: var(--sombra-suave);
+}
+
+.progress {
+    height: 10px;
+    background: var(--cat-rutinas);
+    border-radius: 30px;
+    overflow: hidden;
+}
+
+.progress-personalizado {
+    background: #789881;
+    border-radius: 30px;
+}
+
+/* ========================================
+   TARJETAS DE TAREAS
+======================================== */
+
+.task-card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.task-card-footer .btn {
+    min-width: 36px;
+    min-height: 36px;
+    border-radius: 8px;
+}
+
+.task-status {
+    font-size: 0.78rem;
+}
+
+.task-project,
+.task-title,
+.task-description,
+.group-title {
+    overflow-wrap: anywhere;
+}
+
+.task-date {
+    color: var(--texto-secundario);
+}
+
+.tarjeta-tarea.tarea-vencida {
+    border-left: 4px solid #C47B73 !important;
+}
+
+.tarjeta-tarea .card-title {
+    min-width: 0;
+}
+
+.tarjeta-tarea .badge {
+    flex-shrink: 0;
+    max-width: 45%;
+}
+
+/* ========================================
+   GRUPOS Y PROYECTOS
+======================================== */
+
+.task-group {
+    padding-top: 1.25rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--borde);
+}
+
+.task-group:last-child {
+    border-bottom: none;
+}
+
+.group-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    color: var(--texto-principal);
+    font-family: var(--fuente-subtitulos);
+    font-size: 1.12rem;
+    font-weight: 700;
+}
+
+/* ========================================
+   FECHA ACTUAL
+======================================== */
+
+.fecha_hoy {
+    display: inline-flex;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    padding: 0.65rem 1rem;
+    margin: 0.85rem 0 0;
+    background: var(--cat-tareas);
+    border-radius: 10px;
+    line-height: 1.5;
+}
+
+#fechahoy {
+    color: var(--texto-principal);
+    font-family: var(--fuente-cuerpo);
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+/* ========================================
+   MATRIZ DE EISENHOWER
+======================================== */
+
+.matrix-panel {
+    height: 100%;
+    padding: 1.25rem;
+    border-radius: 15px;
+}
+
+.matrix-panel .row > div {
+    width: 100%;
+}
+
+.cuadrante-urgente {
+    background: var(--cat-destacado);
+}
+
+.cuadrante-importante {
+    background: var(--cat-trabajo);
+}
+
+.cuadrante-delegar {
+    background: var(--cat-tareas);
+}
+
+.cuadrante-secundario {
+    background: var(--cat-rutinas);
+}
+
+/* ========================================
+   ACCESIBILIDAD
+======================================== */
+
+.section-eyebrow {
+    color: #795466;
+}
+
+.btn:focus-visible,
+.form-control:focus-visible,
+.form-select:focus-visible {
+    outline: 2px solid #795466;
+    outline-offset: 2px;
+}
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media (max-width: 767.98px) {
+    .stat-card {
+        padding: 1rem;
+        min-height: 115px;
+    }
+
+    .stat-card strong {
+        font-size: 1.65rem;
+    }
+
+    .stat-card span {
+        font-size: 0.75rem;
+    }
+
+    .progress-section {
+        padding: 1rem;
+    }
+
+    .tasks-toolbar {
+        flex-wrap: wrap;
+    }
+
+    .matrix-panel {
+        padding: 0.85rem;
+    }
+
+    .group-title {
+        font-size: 1rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .progress-bar {
+        transition: none;
+    }
+}
 /* Tablets */
 
 @media (min-width: 768px) and (max-width: 991.98px) {
