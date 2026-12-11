@@ -3,7 +3,14 @@ class TaskManager {
     constructor() {
         this.tasks = [];
 
-        this.apiUrl = "http://localhost:8080/api/tasks";
+        const isLocal = [
+            "localhost",
+            "127.0.0.1"
+        ].includes(window.location.hostname);
+
+        this.apiUrl = isLocal
+            ? "http://localhost:8080/api/tasks"
+            : "https://planificador-backend-r0n5.onrender.com/api/tasks";
     }
 
     /* Realizar peticiones HTTP */
