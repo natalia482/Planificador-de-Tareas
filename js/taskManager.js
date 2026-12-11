@@ -1,53 +1,146 @@
 class TaskManager {
-    constructor(currentId = 0) {
+
+    constructor() {
         this.tasks = [];
-        this.currentId = currentId;
+
+        this.apiUrl = "http://localhost:8080/api/tasks";
     }
 
-    // Validar la información antes de guardar
-    validateTask(task) {
-        const fields = [
-            task.nameProjects,
-            task.nameTask,
-            task.description,
-            task.priority,
-            task.entrega
-        ];
+    /* Realizar peticiones HTTP */
 
-        if (fields.some(value =>
-            typeof value !== "string" || value.trim() === ""
-        )) {
-            throw new Error("Completa todos los campos.");
+    async request(path = "", method = "GET", body = null) {
+
+        const options = {
+            method: method
+        };
+
+        if (body !== null) {
+            options.headers = {
+                "Content-Type": "application/json"
+            };
+
+            options.body = JSON.stringify(body);
         }
 
-        const priorities = [
-            "Urgente",
-            "Importante",
-            "Delegar",
-            "Secundario"
-        ];
+        let response;
 
-        if (!priorities.includes(task.priority)) {
-            throw new Error("La prioridad no es válida.");
+        try {
+            response = await fetch(
+                `${this.apiUrl}${path}`,
+                options
+            );
+        } catch (error) {
+            throw new Error(
+                "No fue posible conectar con el servidor. " +
+                "Verifica que Spring Boot esté ejecutándose."
+            );
         }
 
-        const date = new Date(`${task.entrega}T00:00:00Z`);
+        if (!response.ok) {
 
-        if (
-            !/^\d{4}-\d{2}-\d{2}$/.test(task.entrega) ||
-            Number.isNaN(date.getTime()) ||
-            date.toISOString().slice(0, 10) !== task.entrega
-        ) {
-            throw new Error("La fecha de entrega no es válida.");
+            const errorData = await response.json()
+                .catch(() => ({}));
+
+            const detalles = errorData.errors
+                ? Object.values(errorData.errors).join(". ")
+                : "";
+
+            throw new Error(
+                detalles ||
+                errorData.message ||
+                `Error HTTP ${response.status}`
+            );
         }
 
-        if (!["PORHACER", "Completada"].includes(task.status)) {
-            throw new Error("El estado de la tarea no es válido.");
+        /* DELETE devuelve 204 sin contenido */
+
+        if (response.status === 204) {
+            return null;
         }
+
+        return await response.json();
     }
 
-    // Crear una nueva tarea
-    addTask(
+    /* Convertir datos del backend al formato del frontend */
+
+    fromApi(task) {
+
+        return {
+            id: task.id,
+            nameProjects: task.projectName,
+            nameTask: task.name,
+            description: task.description || "",
+            priority: task.priority,
+            entrega: task.dueDate,
+
+            status: task.status === "DONE"
+                ? "Completada"
+                : "PORHACER",
+
+            apiStatus: task.status
+        };
+    }
+
+    /* Convertir datos del frontend al formato del backend */
+
+    toApi(task) {
+
+        const status = task.status === "Completada"
+            ? "DONE"
+            : task.apiStatus === "IN_PROGRESS"
+                ? "IN_PROGRESS"
+                : "PENDING";
+
+        return {
+            name: task.nameTask,
+            description: task.description,
+            projectName: task.nameProjects,
+            priority: task.priority,
+            dueDate: task.entrega,
+            status: status
+        };
+    }
+
+    /* Consultar tareas almacenadas en memoria */
+
+    getTasks() {
+
+        return this.tasks.map(task => ({ ...task }));
+    }
+
+    /* Buscar una tarea */
+
+    findTask(taskId) {
+
+        const task = this.tasks.find(
+            item => item.id === Number(taskId)
+        );
+
+        return task ? { ...task } : undefined;
+    }
+
+    /* GET: cargar tareas desde PostgreSQL */
+
+    async load() {
+
+        const data = await this.request();
+
+        if (!Array.isArray(data)) {
+            throw new Error(
+                "El servidor devolvió información no válida."
+            );
+        }
+
+        this.tasks = data.map(
+            task => this.fromApi(task)
+        );
+
+        return this.getTasks();
+    }
+
+    /* POST: crear una tarea */
+
+    async addTask(
         nameProjects,
         nameTask,
         description,
@@ -55,8 +148,8 @@ class TaskManager {
         entrega,
         status = "PORHACER"
     ) {
+
         const task = {
-            id: this.currentId + 1,
             nameProjects: nameProjects.trim(),
             nameTask: nameTask.trim(),
             description: description.trim(),
@@ -65,29 +158,23 @@ class TaskManager {
             status
         };
 
-        this.validateTask(task);
-
-        this.save([...this.tasks, task], task.id);
-
-        return task;
-    }
-
-    // Obtener todas las tareas
-    getTasks() {
-        return this.tasks.map(task => ({ ...task }));
-    }
-
-    // Buscar una tarea por su identificador
-    findTask(taskId) {
-        const task = this.tasks.find(
-            task => task.id === Number(taskId)
+        const createdTask = await this.request(
+            "",
+            "POST",
+            this.toApi(task)
         );
 
-        return task ? { ...task } : undefined;
+        const newTask = this.fromApi(createdTask);
+
+        this.tasks.push(newTask);
+
+        return { ...newTask };
     }
 
-    // Editar una tarea existente
-    updateTask(taskId, updatedData) {
+    /* PUT: actualizar una tarea */
+
+    async updateTask(taskId, updatedData) {
+
         const task = this.findTask(taskId);
 
         if (!task) {
@@ -100,32 +187,35 @@ class TaskManager {
             id: task.id
         };
 
-        this.validateTask(updatedTask);
+        /* Si cambia el estado, actualizar su equivalencia */
 
-        const updatedTasks = this.tasks.map(item =>
-            item.id === task.id ? updatedTask : item
-        );
+        if (updatedData.status !== undefined) {
 
-        this.save(updatedTasks);
-
-        return updatedTask;
-    }
-
-    // Eliminar una tarea
-    deleteTask(taskId) {
-        if (!this.findTask(taskId)) {
-            throw new Error("La tarea no existe.");
+            updatedTask.apiStatus =
+                updatedData.status === "Completada"
+                    ? "DONE"
+                    : "PENDING";
         }
 
-        const updatedTasks = this.tasks.filter(
-            task => task.id !== Number(taskId)
+        const response = await this.request(
+            `/${task.id}`,
+            "PUT",
+            this.toApi(updatedTask)
         );
 
-        this.save(updatedTasks);
+        const savedTask = this.fromApi(response);
+
+        this.tasks = this.tasks.map(item =>
+            item.id === task.id ? savedTask : item
+        );
+
+        return { ...savedTask };
     }
 
-    // Cambiar el estado de una tarea
-    toggleTask(taskId) {
+    /* Cambiar el estado de una tarea */
+
+    async toggleTask(taskId) {
+
         const task = this.findTask(taskId);
 
         if (!task) {
@@ -136,61 +226,29 @@ class TaskManager {
             ? "PORHACER"
             : "Completada";
 
-        return this.updateTask(taskId, { status });
+        return await this.updateTask(
+            taskId,
+            { status }
+        );
     }
 
-    // Guardar las tareas en LocalStorage
-    save(tasks = this.tasks, currentId = this.currentId) {
-        localStorage.setItem("tasks", JSON.stringify(tasks));
+    /* DELETE: eliminar una tarea */
 
-        this.tasks = tasks;
-        this.currentId = currentId;
+    async deleteTask(taskId) {
 
-        // El identificador es un dato auxiliar
-        try {
-            localStorage.setItem("currentId", String(currentId));
-        } catch (error) {
-            console.warn("No se pudo guardar el identificador.", error);
-        }
-    }
+        const task = this.findTask(taskId);
 
-    // Recuperar las tareas almacenadas
-    load() {
-        const storedTasks = localStorage.getItem("tasks");
-        const storedId = Number(localStorage.getItem("currentId"));
-
-        const tasks = storedTasks === null
-            ? []
-            : JSON.parse(storedTasks);
-
-        if (!Array.isArray(tasks)) {
-            throw new Error("Los datos almacenados no son válidos.");
+        if (!task) {
+            throw new Error("La tarea no existe.");
         }
 
-        const ids = new Set();
-        let highestId = 0;
+        await this.request(
+            `/${task.id}`,
+            "DELETE"
+        );
 
-        tasks.forEach(task => {
-            if (
-                !task ||
-                !Number.isSafeInteger(task.id) ||
-                task.id <= 0 ||
-                ids.has(task.id)
-            ) {
-                throw new Error("Hay identificadores inválidos.");
-            }
-
-            this.validateTask(task);
-
-            ids.add(task.id);
-            highestId = Math.max(highestId, task.id);
-        });
-
-        this.tasks = tasks;
-
-        this.currentId = Math.max(
-            Number.isSafeInteger(storedId) ? storedId : 0,
-            highestId
+        this.tasks = this.tasks.filter(
+            item => item.id !== task.id
         );
     }
 }

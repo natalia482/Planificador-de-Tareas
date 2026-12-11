@@ -20,8 +20,6 @@
         selected: obtenerFechaLocal()
     };
 
-    // UTILIDADES
-
     //CALENDARIOS
     function obtenerFechaLocal(fecha = new Date()) {
         const year = fecha.getFullYear();
@@ -123,13 +121,18 @@
             .textContent = "Guardar tarea";
 
         document.getElementById("inputFecha").value =
-            obtenerFechaLocal();
+            pagina == "calendario"
+
+            ? calendarState.selected
+            :obtenerFechaLocal();
     }
 
-    function capturarTarea(evento) {
+    async function capturarTarea(evento) {
+
         evento.preventDefault();
 
         const id = document.getElementById("taskId").value;
+        const botonGuardar = document.getElementById("btnGuardarTarea");
 
         const datos = {
             nameProjects: document.getElementById("inputProyecto")
@@ -146,11 +149,20 @@
             entrega: document.getElementById("inputFecha").value
         };
 
+        botonGuardar.disabled = true;
+
         try {
+
             if (id) {
-                taskManager.updateTask(Number(id), datos);
+
+                await taskManager.updateTask(
+                    Number(id),
+                    datos
+                );
+
             } else {
-                taskManager.addTask(
+
+                await taskManager.addTask(
                     datos.nameProjects,
                     datos.nameTask,
                     datos.description,
@@ -158,7 +170,9 @@
                     datos.entrega
                 );
             }
+
         } catch (error) {
+
             mostrarAlerta(
                 error.message,
                 "danger",
@@ -166,6 +180,10 @@
             );
 
             return;
+
+        } finally {
+
+            botonGuardar.disabled = false;
         }
 
         const offcanvas = bootstrap.Offcanvas.getOrCreateInstance(
@@ -212,35 +230,30 @@
         ).show();
     }
 
-    function eliminarTarea(id) {
-        const tarea = taskManager.findTask(id);
+async function eliminarTarea(id) {
+    const tarea = taskManager.findTask(id);
+    if (!tarea) return;
+    const confirmar = window.confirm(
+        `¿Deseas eliminar la tarea "${tarea.nameTask}"?`
+    );
+    if (!confirmar) return;
+    await taskManager.deleteTask(id);
+    renderizarPagina();
+    mostrarAlerta(
+        "Tarea eliminada correctamente."
+    );
+}
 
-        if (!tarea) return;
+async function cambiarEstadoTarea(id) {
 
-        const confirmar = window.confirm(
-            `¿Deseas eliminar la tarea "${tarea.nameTask}"?`
-        );
-
-        if (!confirmar) return;
-
-        taskManager.deleteTask(id);
-
-        renderizarPagina();
-
-        mostrarAlerta("Tarea eliminada correctamente.");
-    }
-
-    function cambiarEstadoTarea(id) {
-        const tarea = taskManager.toggleTask(id);
-
-        renderizarPagina();
-
-        mostrarAlerta(
-            tarea.status === "Completada"
-                ? "Tarea completada."
-                : "Tarea marcada como pendiente."
-        );
-    }
+    const tarea = await taskManager.toggleTask(id);
+    renderizarPagina();
+    mostrarAlerta(
+        tarea.status === "Completada"
+            ? "Tarea completada."
+            : "Tarea marcada como pendiente."
+    );
+}
 
     // TARJETAS DE TAREAS
 
@@ -755,95 +768,134 @@
 
     // EVENTOS
 
-    function registrarEventos() {
-        formulario.addEventListener("submit", capturarTarea);
+function registrarEventos() {
 
-        document.querySelectorAll("[data-new-task]").forEach(boton => {
-            boton.addEventListener("click", limpiarFormulario);
+    formulario.addEventListener(
+        "submit",
+        capturarTarea
+    );
+    document.querySelectorAll("[data-new-task]")
+        .forEach(boton => {
+            boton.addEventListener(
+                "click",
+                limpiarFormulario
+            );
         });
 
-        buscador?.addEventListener("input", renderizarPagina);
-        filtro?.addEventListener("change", renderizarPagina);
+    buscador?.addEventListener(
+        "input",
+        renderizarPagina
+    );
 
-        contenedorTareas.addEventListener("click", evento => {
-            const boton = evento.target.closest("button[data-action]");
+    filtro?.addEventListener(
+        "change",
+        renderizarPagina
+    );
 
+    contenedorTareas.addEventListener(
+        "click",
+        async evento => {
+            const boton = evento.target.closest(
+                "button[data-action]"
+            );
             if (!boton) return;
-
-            const tarjeta = boton.closest("[data-task-id]");
-
+            const tarjeta = boton.closest(
+                "[data-task-id]"
+            );
             if (!tarjeta) return;
-
-            const id = Number(tarjeta.dataset.taskId);
-
+            const id = Number(
+                tarjeta.dataset.taskId
+            );
+            boton.disabled = true;
             try {
                 if (boton.dataset.action === "edit") {
                     editarTarea(id);
                 }
-
                 if (boton.dataset.action === "delete") {
-                    eliminarTarea(id);
+                    await eliminarTarea(id);
                 }
+
             } catch (error) {
-                mostrarAlerta(error.message, "danger");
+                mostrarAlerta(
+                    error.message,
+                    "danger"
+                );
+            } finally {
+                boton.disabled = false;
             }
-        });
-
-        contenedorTareas.addEventListener("change", evento => {
-            const input = evento.target.closest('[data-action="toggle"]');
-
+        }
+    );
+    contenedorTareas.addEventListener(
+        "change",
+        async evento => {
+            const input = evento.target.closest(
+                '[data-action="toggle"]'
+            );
             if (!input) return;
-
-            const tarjeta = input.closest("[data-task-id]");
+            const tarjeta = input.closest(
+                "[data-task-id]"
+            );
 
             if (!tarjeta) return;
+            input.disabled = true;
 
             try {
-                cambiarEstadoTarea(Number(tarjeta.dataset.taskId));
+                await cambiarEstadoTarea(
+                    Number(tarjeta.dataset.taskId)
+                );
+
             } catch (error) {
                 renderizarPagina();
-
-                mostrarAlerta(error.message, "danger");
+                mostrarAlerta(
+                    error.message,
+                    "danger"
+                );
+            } finally {
+                input.disabled = false;
             }
-        });
-    }
+        }
+    );
+}
 
     // INICIALIZAR APLICACIÓN
 
-    function inicializarAplicacion() {
-        if (!formulario || !contenedorTareas) {
-            console.error("Faltan componentes para inicializar la página.");
-            return;
-        }
+    async function inicializarAplicacion() {
+    if (!formulario || !contenedorTareas) {
+        console.error(
+            "Faltan componentes para inicializar la página."
+        );
+        return;
+    }
 
-        try {
-            taskManager.load();
-        } catch (error) {
-            console.error(error);
+    const botonesNuevaTarea = document.querySelectorAll(
+        "[data-new-task]"
+    );
 
-            mostrarAlerta(
-                "No se pudieron recuperar las tareas. Revisa LocalStorage antes de continuar.",
-                "danger"
-            );
+    botonesNuevaTarea.forEach(boton => {
+        boton.disabled = true;
+    });
 
-            // Evitar sobrescribir información que no pudo recuperarse
-            document.querySelectorAll("[data-new-task]").forEach(boton => {
-                boton.disabled = true;
-            });
-
-            document.getElementById("btnGuardarTarea").disabled = true;
-
-            formulario.addEventListener("submit", evento => {
-                evento.preventDefault();
-            });
-
-            return;
-        }
-
+    contenedorTareas.textContent = "Cargando tareas...";
+    try {
+        await taskManager.load();
         registrarEventos();
         limpiarFormulario();
         renderizarPagina();
+        botonesNuevaTarea.forEach(boton => {
+            boton.disabled = false;
+        });
+
+    } catch (error) {
+        console.error(error);
+        contenedorTareas.textContent =
+            "No fue posible cargar las tareas.";
+        mostrarAlerta(
+            error.message +
+            " Cuando el servidor esté disponible, recarga la página.",
+            "danger"
+        );
     }
+}
 
     inicializarAplicacion();
 

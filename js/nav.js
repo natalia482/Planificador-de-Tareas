@@ -214,6 +214,7 @@ const modalNuevaTarea = `
                             type="text"
                             class="form-control"
                             id="inputProyecto"
+                            maxlength="120"
                             placeholder="Ej. Rediseño Web"
                             required
                         >
@@ -234,6 +235,7 @@ const modalNuevaTarea = `
                             type="text"
                             class="form-control"
                             id="inputTarea"
+                            maxlength="150"
                             placeholder="Ej. Diseñar interfaz"
                             required
                         >
@@ -249,6 +251,7 @@ const modalNuevaTarea = `
                         class="form-control"
                         id="textareaDescripcion"
                         rows="3"
+                        maxlength = "2000"
                         placeholder="Describe los detalles..."
                         required
                     ></textarea>
